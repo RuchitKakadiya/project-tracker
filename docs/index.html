@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-scene="data" data-fx-compact="">
+<html lang="en" data-scene="kanban" data-fx-compact="" data-look="figtree" data-hero="center" data-card="rail" data-motif="lines" data-backdrop="rings">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,8 +10,8 @@
 <meta property="og:url" content="https://umer-78.github.io/project-tracker/">
 <meta name="twitter:card" content="summary">
 <meta name="description" content="Kanban board with drag-and-drop and sprint burndown — interactive demo.">
-<meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#01845f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06120d" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%232563eb'/><stop offset='1' stop-color='%237c3aed'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='system-ui' font-weight='bold'>P</text></svg>">
 <style>
 :root {
@@ -230,7 +230,7 @@ html.mk-pre header.top, html.mk-pre main section, html.mk-pre section.card, html
 <script>(function(){try{if(!(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){var r=document.documentElement;r.classList.add('mk-pre');setTimeout(function(){r.classList.remove('mk-pre')},2200)}}catch(e){}})();</script>
 <!-- /motion-kit:head -->
 <!-- fx:v2 -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Fira+Code:wght@400;600&display=swap" id="fx-fonts">
 <link rel="stylesheet" href="fx.css">
 <style>:root { --fx-2: #06b6d4; --fx-3: #f59e0b; }</style>
 <!-- /fx:v2 -->
@@ -244,6 +244,11 @@ html.mk-pre header.top, html.mk-pre main section, html.mk-pre section.card, html
 <meta property="og:image:alt" content="Project Tracker — Interactive Demo: the live demo">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /og -->
+<style id="fx-look">:root[data-look] { --font: 'Figtree', system-ui, -apple-system, "Segoe UI", sans-serif; --fx-display: 'Figtree', system-ui, sans-serif; --mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --fx-display-weight: 800; --fx-tracking: -0.03em; --fx-title-case: none; --fx-radius: 6px; --fx-hero-radius: 16px; --fx-control-radius: 4px; --accent: #01845f; --accent-hover: #037150; --accent-soft: #e0f9ed; --accent-glow: rgb(1 132 95 / 0.16); --on-accent: #ffffff; --fx-2: #ba5db3; --fx-3: #709afb; --bg: #f3fcf7; --bg-elevated: #fafffd; --surface: #fcfffd; --surface-2: #ebf7f1; --surface-3: #e2efe8; --border: #d4e2db; --border-strong: #b9c8c1; --line: #d4e2db; }
+@media (prefers-color-scheme: dark) { :root[data-look]:not([data-theme="light"]) { --accent: #16b382; --accent-hover: #44c596; --accent-soft: rgb(22 179 130 / 0.14); --accent-glow: rgb(22 179 130 / 0.2); --on-accent: #04160e; --fx-2: #e28fdb; --fx-3: #9fbdfd; --bg: #06120d; --bg-elevated: #0c1914; --surface: #0e1d17; --surface-2: #16251f; --surface-3: #202f28; --border: #27342e; --border-strong: #394640; --line: #27342e; } }
+:root[data-look][data-theme="dark"] { --accent: #16b382; --accent-hover: #44c596; --accent-soft: rgb(22 179 130 / 0.14); --accent-glow: rgb(22 179 130 / 0.2); --on-accent: #04160e; --fx-2: #e28fdb; --fx-3: #9fbdfd; --bg: #06120d; --bg-elevated: #0c1914; --surface: #0e1d17; --surface-2: #16251f; --surface-3: #202f28; --border: #27342e; --border-strong: #394640; --line: #27342e; }</style>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js" data-fx>
+<link rel="modulepreload" href="fx3d.js" data-fx>
 </head>
 <body>
   <noscript><p style="margin:16px;padding:12px 16px;border-radius:8px;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-family:system-ui,sans-serif">This interactive demo requires JavaScript. Please enable it to run the demo in your browser.</p></noscript>
