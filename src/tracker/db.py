@@ -69,6 +69,24 @@ CREATE TABLE IF NOT EXISTS tasks (
     completed_at TEXT
 );
 
+
+CREATE TABLE IF NOT EXISTS task_dependencies (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    depends_on_task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK (task_id != depends_on_task_id),
+    UNIQUE(task_id, depends_on_task_id)
+);
+
+CREATE INDEX IF NOT EXISTS task_dependencies_task_idx
+ON task_dependencies(task_id);
+
+CREATE INDEX IF NOT EXISTS task_dependencies_prerequisite_idx
+ON task_dependencies(depends_on_task_id);
+
+
 CREATE TABLE IF NOT EXISTS comments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     task_id    INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,

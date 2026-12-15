@@ -14,7 +14,16 @@ from fastapi.staticfiles import StaticFiles
 
 from . import auth, reports
 from .db import Database
-from .schemas import CommentIn, LoginRequest, ProjectIn, SprintIn, TaskIn, TaskPatch, UserIn
+from .schemas import (
+    CommentIn,
+    DependencyIn,
+    LoginRequest,
+    ProjectIn,
+    SprintIn,
+    TaskIn,
+    TaskPatch,
+    UserIn,
+)
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 WRITE_ROLES = {"admin", "member"}
@@ -252,6 +261,196 @@ def create_app(db: Database | None = None) -> FastAPI:
         return database.one(
             """SELECT c.id, c.body, c.created_at, u.name AS author FROM comments c
                JOIN users u ON u.id = c.user_id WHERE c.id = ?""", (cid,))
+
+
+    # ------------------------------------------------------ task dependencies
+
+    @app.get("/api/tasks/{task_id}/dependencies", tags=["dependencies"])
+    def list_dependencies(
+        task_id: int,
+        user: dict = Depends(current_user)
+    ) -> dict:
+        task = database.one(
+            "SELECT id FROM tasks WHERE id = ?", (task_id,)
+        )
+        if not task:
+            raise HTTPException(status_code=404, detail="task not found")
+
+        prerequisites = database.query(
+            """
+            SELECT d.id, d.depends_on_task_id, t.title,
+                   t.status, d.created_at
+            FROM task_dependencies d
+            JOIN tasks t ON t.id = d.depends_on_task_id
+            WHERE d.task_id = ?
+            ORDER BY d.id
+            """,
+            (task_id,)
+        )
+
+        dependents = database.query(
+            """
+            SELECT d.id, d.task_id, t.title, t.status, d.created_at
+            FROM task_dependencies d
+            JOIN tasks t ON t.id = d.task_id
+            WHERE d.depends_on_task_id = ?
+            ORDER BY d.id
+            """,
+            (task_id,)
+        )
+
+        return {
+            "task_id": task_id,
+            "prerequisites": prerequisites,
+            "dependents": dependents
+        }
+
+    @app.post(
+        "/api/tasks/{task_id}/dependencies",
+        status_code=201,
+        tags=["dependencies"]
+    )
+    def add_dependency(
+        task_id: int,
+        body: DependencyIn,
+        user: dict = Depends(can_write)
+    ) -> dict:
+
+        prerequisite_id = body.depends_on_task_id
+
+        task = database.one(
+            "SELECT id, project_id FROM tasks WHERE id = ?",
+            (task_id,)
+        )
+        prerequisite = database.one(
+            "SELECT id, project_id FROM tasks WHERE id = ?",
+            (prerequisite_id,)
+        )
+
+        if not task or not prerequisite:
+            raise HTTPException(
+                status_code=404, detail="task not found"
+            )
+
+        if task_id == prerequisite_id:
+            raise HTTPException(
+                status_code=422,
+                detail="a task cannot depend on itself"
+            )
+
+        if task["project_id"] != prerequisite["project_id"]:
+            raise HTTPException(
+                status_code=422,
+                detail="dependencies must belong to the same project"
+            )
+
+        existing = database.one(
+            """
+            SELECT id FROM task_dependencies
+            WHERE task_id = ? AND depends_on_task_id = ?
+            """,
+            (task_id, prerequisite_id)
+        )
+
+        if existing:
+            raise HTTPException(
+                status_code=409, detail="dependency already exists"
+            )
+
+        # Check whether adding this edge would create a cycle.
+        edges = database.query(
+            "SELECT task_id, depends_on_task_id FROM task_dependencies"
+        )
+
+        graph = {}
+        for edge in edges:
+            graph.setdefault(edge["task_id"], set()).add(
+                edge["depends_on_task_id"]
+            )
+
+        visited = set()
+        stack = [prerequisite_id]
+
+        while stack:
+            current = stack.pop()
+
+            if current == task_id:
+                raise HTTPException(
+                    status_code=422,
+                    detail="dependency would create a circular relationship"
+                )
+
+            if current not in visited:
+                visited.add(current)
+                stack.extend(graph.get(current, set()) - visited)
+
+        dependency_id = database.execute(
+            """
+            INSERT INTO task_dependencies
+            (task_id, depends_on_task_id, created_by)
+            VALUES (?, ?, ?)
+            """,
+            (task_id, prerequisite_id, user["id"])
+        )
+
+        database.log(
+            "task.dependency.created",
+            task_id=task_id,
+            project_id=task["project_id"],
+            user_id=user["id"],
+            detail=f"Depends on task #{prerequisite_id}"
+        )
+
+        return {
+            "id": dependency_id,
+            "task_id": task_id,
+            "depends_on_task_id": prerequisite_id,
+            "status": "created"
+        }
+
+    @app.delete(
+        "/api/tasks/{task_id}/dependencies/{dependency_id}",
+        status_code=204,
+        tags=["dependencies"]
+    )
+    def delete_dependency(
+        task_id: int,
+        dependency_id: int,
+        user: dict = Depends(can_write)
+    ) -> None:
+
+        task = database.one(
+            "SELECT project_id FROM tasks WHERE id = ?", (task_id,)
+        )
+        if not task:
+            raise HTTPException(status_code=404, detail="task not found")
+
+        dependency = database.one(
+            """
+            SELECT id FROM task_dependencies
+            WHERE id = ? AND task_id = ?
+            """,
+            (dependency_id, task_id)
+        )
+
+        if not dependency:
+            raise HTTPException(
+                status_code=404, detail="dependency not found"
+            )
+
+        database.execute(
+            "DELETE FROM task_dependencies WHERE id = ?",
+            (dependency_id,)
+        )
+
+        database.log(
+            "task.dependency.deleted",
+            task_id=task_id,
+            project_id=task["project_id"],
+            user_id=user["id"],
+            detail=f"Dependency #{dependency_id} removed"
+        )
+
 
     # ----------------------------------------------------------------- reports
     @app.get("/api/workload", tags=["reports"])

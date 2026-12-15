@@ -77,3 +77,6 @@ class TaskPatch(BaseModel):
 
 class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+
+class DependencyIn(BaseModel):
+    depends_on_task_id: int = Field(gt=0)
